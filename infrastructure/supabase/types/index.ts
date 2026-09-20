@@ -101,7 +101,24 @@ export type Database = {
       }
     }
     Views: Record<string, never>
-    Functions: Record<string, never>
+    Functions: {
+      save_problem_with_tags: {
+        Args: {
+          p_problem_id: string | null
+          p_owner_id: string
+          p_title: string
+          p_problem: string
+          p_context: string | null
+          p_root_cause: string | null
+          p_investigation: string | null
+          p_solution: string
+          p_visibility: 'PRIVATE' | 'PUBLIC'
+          p_slug: string | null
+          p_tags: string[]
+        }
+        Returns: Json
+      }
+    }
     Enums: { problem_visibility: 'PRIVATE' | 'PUBLIC' }
     CompositeTypes: Record<string, never>
   }

@@ -70,41 +70,37 @@ export function useProblemRepository() {
       : result
   }
 
-  async function create(draft: ProblemDraft, ownerId: string): Promise<Problem> {
+  async function saveWithTags(id: string | null, draft: ProblemDraft, ownerId: string): Promise<Problem> {
     const { tags: _tags, ...problemFields } = draft
-    const { data, error } = await client
-      .from('problems')
-      .insert({
-        ...problemFields,
-        owner_id: ownerId,
-        slug: uniqueSlug(draft.title),
-      })
-      .select()
-      .single()
+    const { data, error } = await client.rpc('save_problem_with_tags', {
+      p_problem_id: id,
+      p_owner_id: ownerId,
+      p_title: problemFields.title,
+      p_problem: problemFields.problem,
+      p_context: problemFields.context,
+      p_root_cause: problemFields.root_cause,
+      p_investigation: problemFields.investigation,
+      p_solution: problemFields.solution,
+      p_visibility: problemFields.visibility,
+      p_slug: id ? null : uniqueSlug(draft.title),
+      p_tags: draft.tags,
+    })
     if (error) throw toAppError(error, 'We could not save your problem. Please try again.')
-    return { ...(data as ProblemRecord), tags: [] }
+    const saved = data as { problem: ProblemRecord; tags: Tag[] }
+    return { ...saved.problem, tags: saved.tags }
   }
 
-  async function update(id: string, draft: ProblemDraft): Promise<ProblemRecord> {
-    const { tags: _tags, ...problemFields } = draft
-    const { data, error } = await client.from('problems').update(problemFields).eq('id', id).select().single()
-    if (error) throw toAppError(error, 'We could not update your problem. Please try again.')
-    return data as ProblemRecord
+  async function create(draft: ProblemDraft, ownerId: string): Promise<Problem> {
+    return saveWithTags(null, draft, ownerId)
+  }
+
+  async function update(id: string, draft: ProblemDraft, ownerId: string): Promise<Problem> {
+    return saveWithTags(id, draft, ownerId)
   }
 
   async function remove(id: string) {
     const { error } = await client.from('problems').delete().eq('id', id)
     if (error) throw toAppError(error, 'We could not delete your problem. Please try again.')
-  }
-
-  async function replaceTags(problemId: string, tags: Tag[]) {
-    const { error: deleteError } = await client.from('problem_tags').delete().eq('problem_id', problemId)
-    if (deleteError) throw toAppError(deleteError, 'We could not update the tags.')
-    if (!tags.length) return
-    const { error } = await client
-      .from('problem_tags')
-      .insert(tags.map((tag) => ({ problem_id: problemId, tag_id: tag.id })))
-    if (error) throw toAppError(error, 'We could not update the tags.')
   }
 
   async function getStats(ownerId: string) {
@@ -126,7 +122,6 @@ export function useProblemRepository() {
     create,
     update,
     remove,
-    replaceTags,
     getStats,
   }
 }

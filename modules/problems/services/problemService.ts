@@ -4,7 +4,6 @@ import { normalizeProblemDraft } from '~/shared/validation/problem'
 
 export function useProblemService() {
   const problems = useProblemRepository()
-  const tags = useTagRepository()
   const user = useInfrastructureUser()
 
   function requireUser() {
@@ -31,19 +30,13 @@ export function useProblemService() {
   async function create(rawDraft: ProblemDraft): Promise<Problem> {
     const ownerId = requireUser()
     const draft = normalizeProblemDraft(rawDraft)
-    const created = await problems.create(draft, ownerId)
-    const savedTags = await tags.getOrCreate(draft.tags)
-    await problems.replaceTags(created.id, savedTags)
-    return { ...created, tags: savedTags }
+    return problems.create(draft, ownerId)
   }
 
   async function update(id: string, rawDraft: ProblemDraft): Promise<Problem> {
-    requireUser()
+    const ownerId = requireUser()
     const draft = normalizeProblemDraft(rawDraft)
-    const updated = await problems.update(id, draft)
-    const savedTags = await tags.getOrCreate(draft.tags)
-    await problems.replaceTags(id, savedTags)
-    return { ...updated, tags: savedTags }
+    return problems.update(id, draft, ownerId)
   }
 
   async function remove(id: string) {
