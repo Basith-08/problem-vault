@@ -8,7 +8,7 @@ ProblemVault adalah knowledge base teknis untuk menyimpan masalah, investigasi, 
 - pnpm
 - Supabase Auth email/password
 - PostgreSQL, migrations, triggers, dan RLS
-- Modular MVVM: View → ViewModel → Service → Repository → Supabase
+- Nuxt composables untuk state, business logic, dan Supabase access
 
 ## Prerequisites
 
@@ -58,6 +58,7 @@ Migration membuat:
 - profile trigger dari `auth.users`
 - `updated_at` trigger
 - indexes dan RLS policies
+- function atomic untuk menyimpan problem beserta tags dalam satu transaksi
 - Supabase Cron keepalive
 
 ## Keepalive cron
@@ -142,16 +143,18 @@ Untuk preview deployment, gunakan URL preview Vercel sebagai redirect URL tambah
 ## Architecture
 
 ```text
-pages/                         View dan route composition
-modules/*/viewmodels/          Loading dan UI interaction state
-modules/*/services/            Business operations
-modules/*/repositories/        Supabase data access
-infrastructure/supabase/       Typed Supabase integration
-shared/                        Domain types, validation, utilities
-supabase/migrations/           Schema, trigger, indexes, RLS, cron
+pages/                         File-based routes dan page composition
+components/                    Reusable Vue UI components
+composables/                   Auto-imported state, logic, dan data access
+layouts/                       Shared page shells
+middleware/                    Route guards
+assets/                        CSS dan asset yang diproses bundler
+infrastructure/supabase/types/ Typed database schema
+shared/                        Domain types, validation, dan utilities
+supabase/migrations/           Schema, trigger, indexes, RLS, cron, RPC
 ```
 
-View tidak melakukan query Supabase langsung. RLS menjadi authorization boundary:
+Page dan component tidak melakukan query Supabase langsung. Logic aplikasi berada di composables, mengikuti struktur default Nuxt. RLS menjadi authorization boundary:
 
 - owner dapat membaca dan mengubah problem miliknya;
 - anonymous user hanya dapat membaca problem `PUBLIC`;
@@ -162,4 +165,6 @@ View tidak melakukan query Supabase langsung. RLS menjadi authorization boundary
 
 - Slug dibuat sekali saat problem dibuat dan tidak berubah ketika title diedit.
 - Tag adalah shared vocabulary. User terautentikasi dapat menambah tag, tetapi tidak dapat mengubah atau menghapus tag existing dari client.
+- Create/update problem dan tags dijalankan oleh `save_problem_with_tags` dalam satu transaksi database. Jika salah satu langkah gagal, seluruh perubahan di-rollback.
+- Delete problem menggunakan satu operasi database; relasi tags ikut terhapus lewat foreign key cascade.
 - Public documentation hanya merender plain text, bukan raw HTML.

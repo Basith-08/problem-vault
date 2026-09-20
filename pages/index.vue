@@ -14,11 +14,13 @@ const user = useInfrastructureUser()
         <a href="#features">Features</a><a href="#how-it-works">How It Works</a
         ><NuxtLink to="/public/problems">Explore</NuxtLink>
       </nav>
-      <div style="display: flex; gap: 8px">
-        <NuxtLink class="btn btn-secondary" :to="user ? '/dashboard' : '/login'">{{
+      <div class="marketing-nav-actions" :class="{ 'has-user': user }">
+        <NuxtLink class="btn btn-secondary marketing-login-action" :to="user ? '/dashboard' : '/login'">{{
           user ? 'Open Vault' : 'Login'
         }}</NuxtLink
-        ><NuxtLink class="btn btn-primary" to="/login">Get Started <span aria-hidden="true">↗</span></NuxtLink>
+        ><NuxtLink class="btn btn-primary marketing-start-action" to="/login"
+          >Get Started <span aria-hidden="true">↗</span></NuxtLink
+        >
       </div>
     </div>
   </header>

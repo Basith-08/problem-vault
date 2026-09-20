@@ -3,10 +3,16 @@ import type { Problem } from '~/shared/types/domain'
 definePageMeta({ layout: 'app', middleware: 'auth' })
 const route = useRoute()
 const service = useProblemService()
+const user = useInfrastructureUser()
 const problem = ref<Problem | null>(null)
 const isLoading = ref(true)
 const loadError = ref('')
-onMounted(async () => {
+let hasLoaded = false
+let stopUserWatch: (() => void) | undefined
+
+async function loadProblem() {
+  if (!user.value || hasLoaded) return
+  hasLoaded = true
   try {
     problem.value = await service.get(String(route.params.id))
     if (!problem.value) loadError.value = 'This problem could not be found.'
@@ -15,7 +21,12 @@ onMounted(async () => {
   } finally {
     isLoading.value = false
   }
+}
+
+onMounted(() => {
+  stopUserWatch = watch(user, () => void loadProblem(), { immediate: true })
 })
+onBeforeUnmount(() => stopUserWatch?.())
 async function onSubmit(updated: Problem) {
   await navigateTo(`/problems/${updated.id}`)
 }
