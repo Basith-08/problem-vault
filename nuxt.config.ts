@@ -1,6 +1,8 @@
 export default defineNuxtConfig({
+  // Keep the existing root-level pages, components, and composables on Nuxt 4.
+  srcDir: '.',
   compatibilityDate: '2024-12-01',
-  devtools: { enabled: true },
+  devtools: { enabled: false },
   css: ['~/assets/css/main.css'],
   modules: ['@nuxtjs/supabase', '@vueuse/nuxt'],
   // Fallback for Nuxt's server-only manifest import. Without this, Vite can

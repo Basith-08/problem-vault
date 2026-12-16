@@ -4,7 +4,7 @@ ProblemVault adalah knowledge base teknis untuk menyimpan masalah, investigasi, 
 
 ## Stack
 
-- Nuxt 3, Vue 3, TypeScript, Vite
+- Nuxt 4, Vue 3, TypeScript, Vite
 - pnpm
 - Supabase Auth email/password
 - PostgreSQL, migrations, triggers, dan RLS
@@ -12,8 +12,8 @@ ProblemVault adalah knowledge base teknis untuk menyimpan masalah, investigasi, 
 
 ## Prerequisites
 
-- Node.js 20+
-- pnpm 9+
+- Node.js `^22.22.3 || ^24.15.0 || >=26.0.0` (disarankan Node.js 24 LTS)
+- pnpm 9.15.5, sesuai `packageManager` di `package.json`
 - Supabase project
 
 ## Local setup
@@ -100,6 +100,26 @@ pnpm typecheck
 pnpm test
 ```
 
+## Dependency security
+
+Jalankan `pnpm audit` untuk memeriksa seluruh dependency, termasuk development tools.
+Gunakan `pnpm install --frozen-lockfile` di CI dan deployment agar versi yang terpasang
+sesuai dengan lockfile yang sudah diaudit.
+
+Nuxt 4 menggunakan `srcDir: '.'` untuk mempertahankan struktur aplikasi di root.
+Vitest 4 dan Vue Router 5 mengikuti versi yang kompatibel dengan toolchain terbaru.
+Nuxt DevTools dinonaktifkan dan dikeluarkan dari dependency graph karena versi lama
+menarik dependency `simple-git` rentan. Aktifkan kembali setelah versi DevTools yang
+kompatibel berhasil dipasang, diaudit, dan diverifikasi.
+
+`pnpm.overrides` membatasi dependency transitif yang masih ditahan oleh paket induknya
+ke versi yang sudah mendapat security fix. Ini mencakup `cross-spawn`, `minimatch`,
+`node-forge`, `semver`, `serialize-javascript`, `source-map-js`, `tar`, dan `terser`.
+Override `minimatch` dan `tar` melintasi major version;
+jalankan lint, typecheck, test, build, dan smoke test aplikasi ketika mengubahnya.
+Hapus override satu per satu ketika dependency induk sudah menggunakan versi aman,
+lalu audit dan verifikasi ulang. Jangan memakai audit ignore untuk menutup alert.
+
 ## Deploy ke Vercel
 
 Nuxt terdeteksi otomatis oleh Vercel. Tidak perlu `vercel.json` atau dedicated backend service.
@@ -109,7 +129,7 @@ Nuxt terdeteksi otomatis oleh Vercel. Tidak perlu `vercel.json` atau dedicated b
 3. Gunakan konfigurasi berikut:
    - Install Command: `pnpm install --frozen-lockfile`
    - Build Command: `pnpm build`
-   - Node.js: `20.x` atau lebih baru
+   - Node.js: `24.x` (minimal `24.15.0`)
 4. Tambahkan environment variables pada Vercel untuk environment yang sesuai:
 
    ```env
